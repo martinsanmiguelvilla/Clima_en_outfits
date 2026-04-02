@@ -1,49 +1,45 @@
-def get_outfit_recommendation(weather: dict):
-    temperature = weather.get("temperature", 0)
-    feels_like = weather.get("feels_like", temperature)
-    humidity = weather.get("humidity", 0)
-    cloudiness = weather.get("cloudiness", 0)
-    wind_speed = weather.get("wind_speed", 0)
-    max_uv_index = weather.get("max_uv_index", None)
-    pop = weather.get("pop", 0)
+import os
+import json
+from openai import OpenAI
 
-    outfit = []
-    extras = []
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-    reference_temp = feels_like
+def get_outfit_recommendation(weather: dict) -> dict:
+    prompt = f"""
+Sos un asesor de vestimenta.
 
-    if reference_temp < 10:
-        outfit.append("abrigo")
-        outfit.append("buzo o sweater")
-        outfit.append("pantalón largo")
-    elif reference_temp < 18:
-        outfit.append("campera liviana")
-        outfit.append("remera")
-        outfit.append("pantalón largo")
-    elif reference_temp < 25:
-        outfit.append("remera")
-        outfit.append("pantalón cómodo")
-    else:
-        outfit.append("ropa liviana")
-        outfit.append("remera de manga corta")
-        outfit.append("short o ropa fresca")
+En base al clima, devolvé únicamente un JSON válido con esta estructura:
+{{
+  "upper_body": "string",
+  "lower_body": "string",
+  "footwear": "string",
+  "extras": ["string", "string"],
+  "summary": "string"
+}}
 
-    if wind_speed >= 8:
-        extras.append("llevar una campera por el viento")
+Datos del clima:
+- Ciudad: {weather.get("city")}
+- Temperatura actual: {weather.get("temperature")}°C
+- Sensación térmica: {weather.get("feels_like")}°C
+- Humedad: {weather.get("humidity")}%
+- Nubosidad: {weather.get("cloudiness")}%
+- Probabilidad de lluvia: {weather.get("pop")}
+- Velocidad del viento: {weather.get("wind_speed")} m/s
+- Índice UV: {weather.get("uv_index")}
+- Descripción general: {weather.get("description", "Sin descripción")}
 
-    if pop >= 0.4:
-        extras.append("hay chances de lluvia, mejor llevar paraguas")
+Reglas:
+- Pensá en ropa cotidiana urbana
+- Si hay lluvia probable, considerar paraguas o campera impermeable
+- Si hace calor y alto UV, considerar lentes de sol o protector solar
+- Si hace frío o viento, considerar abrigo
+- Devolver solo JSON, sin texto extra
+"""
 
-    if humidity >= 80 and reference_temp >= 24:
-        extras.append("puede sentirse pesado o pegajoso")
+    response = client.responses.create(
+        model="gpt-5.4",
+        input=prompt
+    )
 
-    if cloudiness >= 85:
-        extras.append("el cielo va a estar muy nublado")
-
-    if max_uv_index is not None and max_uv_index >= 6:
-        extras.append("usar protector solar")
-
-    return {
-        "recommended_outfit": outfit,
-        "extras": extras
-    }
+    content = response.output_text.strip()
+    return json.loads(content)

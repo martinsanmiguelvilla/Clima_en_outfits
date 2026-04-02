@@ -26,15 +26,38 @@ def send_email(to: str, subject: str, html: str):
     return response.json()
 
 
-def build_weather_email_html(weather: dict, outfit: str) -> str:
-    return f"""
-    <h1>Clima de hoy en {weather['city']}</h1>
-    <p><strong>Temperatura:</strong> {weather['temperature']}°C</p>
-    <p><strong>Sensación térmica:</strong> {weather['feels_like']}°C</p>
-    <p><strong>Humedad:</strong> {weather['humidity']}%</p>
-    <p><strong>Viento:</strong> {weather['wind_speed']} km/h</p>
-    <p><strong>Estado:</strong> {weather['description']}</p>
+def build_weather_email_html(
+    weather: dict,
+    outfit_summary: str,
+    upper_body: str,
+    lower_body: str,
+    footwear: str,
+    extras: list[str]
+) -> str:
+    extras_html = "".join(f"<li>{item}</li>" for item in extras)
 
-    <h2>Recomendación de vestimenta</h2>
-    <p>{outfit}</p>
+    return f"""
+    <html>
+      <body>
+        <h2>Clima en {weather['city']}</h2>
+        <p><strong>Temperatura:</strong> {weather['temperature']}°C</p>
+        <p><strong>Sensación térmica:</strong> {weather['feels_like']}°C</p>
+        <p><strong>Humedad:</strong> {weather['humidity']}%</p>
+        <p><strong>Probabilidad de lluvia:</strong> {weather['pop']}%</p>
+
+        <h3>Outfit recomendado</h3>
+        <p>{outfit_summary}</p>
+
+        <ul>
+          <li><strong>Parte superior:</strong> {upper_body}</li>
+          <li><strong>Parte inferior:</strong> {lower_body}</li>
+          <li><strong>Calzado:</strong> {footwear}</li>
+        </ul>
+
+        <h4>Extras</h4>
+        <ul>
+          {extras_html}
+        </ul>
+      </body>
+    </html>
     """

@@ -16,11 +16,17 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
         name=user.name,
         last_name=user.last_name,
         email=user.email,
+        phone_number=user.phone_number,
+        whatsapp_opt_in=user.whatsapp_opt_in,
+        preferred_channel=user.preferred_channel,
         city=user.city
     )
-    existing_user = db.query(User).filter(User.email == user.email).first()
-    if existing_user:
+    existing_email = db.query(User).filter(User.email == user.email).first()
+    existing_phone = db.query(User).filter(User.phone_number == user.phone_number).first()
+    if existing_email:
         raise HTTPException(status_code=400, detail="Email already registered")
+    if existing_phone:
+        raise HTTPException(status_code=400, detail="Phone number already registered")
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
@@ -63,6 +69,12 @@ def update_user(user_id: int, user_update: UserUpdate, db: Session = Depends(get
         user.email = user_update.email
     if user_update.city is not None:
         user.city = user_update.city
+    if user_update.phone_number is not None:
+        user.phone_number = user_update.phone_number
+    if user_update.whatsapp_opt_in is not None:
+        user.whatsapp_opt_in = user_update.whatsapp_opt_in
+    if user_update.preferred_channel is not None:
+        user.preferred_channel = user_update.preferred_channel
 
     db.commit()
     db.refresh(user)

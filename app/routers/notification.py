@@ -15,4 +15,7 @@ def notify_user_route(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     result = notify_user(db, user)
-    return {"message": "Mail enviado", "result": result}
+    if user.preferred_channel == "whatsapp" and user.whatsapp_opt_in and user.phone_number:
+        return {"message": "Mensaje de WhatsApp enviado", "result": result}
+    elif user.preferred_channel == "email":
+        return {"message": "Email enviado", "result": result}
